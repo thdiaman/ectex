@@ -32,6 +32,9 @@ public final class PreferenceConstants {
 	 */
 	public static final String SHARP_RENDERING = "sharpRendering";
 
+	/** Show the source editor's folding controls. Files are always opened expanded. */
+	public static final String CODE_FOLDING = "codeFolding";
+
 	/** SyncTeX command line utility used for forward and inverse search. */
 	public static final String SYNCTEX_COMMAND = "synctexCommand";
 

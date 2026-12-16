@@ -3,7 +3,7 @@
 Tex editor and builder plugin for the Eclipse IDE.
 
 - LaTeX editor for `.tex` files with syntax highlighting
-- **PDF Preview** view next to the editor (zoom, scroll, highlight of the synced spot)
+- **PDF Preview** view next to the editor with drag-to-pan, middle-click autoscroll, zoom and SyncTeX highlighting
 - `Ctrl+F2` builds the PDF (one LaTeX pass), `Ctrl+F3` runs the bibliography tool (BibTeX or Biber), `Ctrl+F5` runs
   **Build All** (LaTeX, bibliography, LaTeX, LaTeX)
 - `Ctrl+Space` / `Ctrl+click` jump between source and PDF (SyncTeX forward and inverse search)
@@ -11,7 +11,8 @@ Tex editor and builder plugin for the Eclipse IDE.
   projects (right-click the project > Configure)
 - Documents split over several files: set a **main file** per project (right-click a `.tex` file > EcTeX), and build, the bibliography tool, the PDF
   and sync work from every file of the project
-- Productivity shortcuts such as `Ctrl+B` for `\textbf{}`; every shortcut can be changed in
+- Fold sections, appendices and LaTeX environments in the editor gutter
+- Editing shortcuts such as `Ctrl+B` for `\textbf{}` and `Ctrl+T` / `Ctrl+U` to comment and uncomment lines. Every shortcut can be changed in
   Preferences > General > Keys (filter "EcTeX")
 
 ## Install

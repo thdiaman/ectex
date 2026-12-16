@@ -6,7 +6,7 @@
       provider-name="EcTeX">
 
    <description>
-      LaTeX editor with syntax highlighting, a PDF Preview view, and LaTeX projects (New LaTeX Project wizard, LaTeX perspective, a main file for documents split over several files). Build from the keyboard with the LaTeX engine of your choice and BibTeX or Biber (Build PDF, Build All), and jump between the source and the PDF with SyncTeX (forward search with Ctrl+Space, inverse search with Ctrl+click or Ctrl+Space in the PDF view).
+      LaTeX editor with syntax highlighting, source folding, and shortcuts for formatting and line comments. The PDF Preview supports drag-to-pan and middle-click autoscroll. Use LaTeX projects for documents split over several files, build with the LaTeX engine of your choice and BibTeX or Biber, and jump between the source and the PDF with SyncTeX.
    </description>
 
    <copyright>

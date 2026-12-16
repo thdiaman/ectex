@@ -9,8 +9,7 @@ import com.ectex.plugin.views.PdfView;
 
 /**
  * Productivity shortcuts that wrap the selection (or place the caret inside an empty pair):
- * Ctrl+B (textbf), Ctrl+I (textit), Ctrl+U (underline), Ctrl+Shift+E (emph) and
- * Ctrl+Shift+M (inline math).
+ * Bold, italic, sans serif, typewriter, underline, emphasis and inline math.
  * <p>
  * One class serves all of them; the command id selects the template.
  */
@@ -19,6 +18,8 @@ public class WrapHandler extends EcTeXHandler {
 	private static final Map<String, String[]> TEMPLATES = Map.of(
 			"com.ectex.plugin.commands.bold", new String[] { "\\textbf{", "}" },
 			"com.ectex.plugin.commands.italic", new String[] { "\\textit{", "}" },
+			"com.ectex.plugin.commands.sansSerif", new String[] { "\\textsf{", "}" },
+			"com.ectex.plugin.commands.typewriter", new String[] { "\\texttt{", "}" },
 			"com.ectex.plugin.commands.underline", new String[] { "\\underline{", "}" },
 			"com.ectex.plugin.commands.emph", new String[] { "\\emph{", "}" },
 			"com.ectex.plugin.commands.math", new String[] { "$", "$" });

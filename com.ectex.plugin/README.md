@@ -37,15 +37,29 @@ Defaults:
 | `Ctrl+Space` in the editor | Forward search: scroll to and highlight the PDF location of the caret line |
 | `Ctrl+Space` in the PDF view | Inverse search: jump to the source line at the mouse position (or last click) |
 | `Ctrl+click` in the PDF view | Inverse search at the clicked position |
-| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | `\textbf{}` / `\textit{}` / `\underline{}` – wraps the selection or puts the caret inside |
+| `Ctrl+B` / `Ctrl+I` | `\textbf{}` / `\textit{}` |
+| `Ctrl+Shift+A` / `Ctrl+Shift+T` | `\textsf{}` / `\texttt{}` |
+| `Ctrl+T` / `Ctrl+U` | Add or remove one `%` after indentation on the current line or selected lines |
 | `Ctrl+Shift+E` / `Ctrl+Shift+M` | `\emph{}` / `$ $` |
 
-PDF view: wheel scrolls, `Ctrl`+wheel (or `+` / `-`) zooms, right-click for "Fit Width". On high-DPI (scaled) screens
+Formatting commands wrap the selection or put the caret inside the new command. Underline is available in the
+EcTeX menu and can be assigned a key in Preferences > General > Keys.
+
+Drag with the left mouse button to pan the PDF. Middle-click to start vertical autoscroll, then move the pointer
+above or below the indicator. Click again, press Esc or leave the preview to stop. The wheel scrolls,
+`Ctrl`+wheel (or `+` / `-`) zooms, and the right-click menu offers **Fit Width**. On high-DPI (scaled) screens
 pages are rendered at the screen's real resolution so text stays sharp. This is the experimental setting **Sharp text on
 high-DPI screens** (Preferences > EcTeX, on by default). It uses several times more memory per page; if memory runs out,
 EcTeX switches to normal rendering for the rest of the session.
 The view follows the active `.tex` editor and shows the PDF of that editor's document (the project's main file
 if one is set); an editor whose document has no PDF yet leaves the view unchanged.
+
+## Source folding
+
+Use the Eclipse editor gutter to fold sections, appendices and matching `\begin{…}` / `\end{…}` blocks.
+`\bibliography{…}` marks the end of the preceding section or appendix, and has its own fold when there
+are source lines below it to hide. Files open expanded. Turn off **Enable code folding** in Preferences > EcTeX
+to hide the fold controls.
 
 ## Building and the tools (Window > Preferences > EcTeX)
 Everything is an explicit choice, nothing is detected automatically:

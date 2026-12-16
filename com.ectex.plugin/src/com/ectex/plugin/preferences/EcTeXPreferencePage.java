@@ -48,6 +48,7 @@ public class EcTeXPreferencePage extends FieldEditorPreferencePage implements IW
 				parent));
 		addField(new StringFieldEditor(PreferenceConstants.SYNCTEX_COMMAND, "SyncTeX command:", parent));
 
+		addField(new BooleanFieldEditor(PreferenceConstants.CODE_FOLDING, "Enable code folding", parent));
 		addField(new BooleanFieldEditor(PreferenceConstants.SHARP_RENDERING,
 				"Sharp text on high-DPI screens (experimental)", parent) {
 			@Override

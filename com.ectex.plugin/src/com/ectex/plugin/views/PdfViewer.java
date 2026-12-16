@@ -91,6 +91,10 @@ public class PdfViewer extends Canvas {
 	private static final double MIN_SCALE = 0.25;
 	private static final double MAX_SCALE = 4.0;
 	private static final int HIGHLIGHT_MILLIS = 4000;
+	private static final int DRAG_THRESHOLD = 4;
+	private static final int AUTOSCROLL_DEAD_ZONE = 8;
+	private static final int AUTOSCROLL_INTERVAL = 16;
+	private static final int AUTOSCROLL_MAX_STEP = 32;
 
 	private final ExecutorService renderPool = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "EcTeX PDF renderer");
@@ -110,7 +114,13 @@ public class PdfViewer extends Canvas {
 	private int[] pageTop = new int[0];
 	private int contentWidth;
 	private int contentHeight;
-	private Point lastClick;
+	private PdfPoint lastClick;
+	private Point dragStart;
+	private Point dragScrollStart;
+	private boolean dragging;
+	private Point autoscrollAnchor;
+	private boolean suppressContextMenu;
+	private final Runnable autoscrollTimer = this::autoscroll;
 	private Highlight highlight;
 	private Supplier<String> placeholder = () -> "No PDF to show.";
 	private String message = placeholder.get();
@@ -135,15 +145,22 @@ public class PdfViewer extends Canvas {
 		addListener(SWT.Resize, e -> relayout(fitWidth));
 		getVerticalBar().addListener(SWT.Selection, e -> redraw());
 		getHorizontalBar().addListener(SWT.Selection, e -> redraw());
-		addListener(SWT.MouseDown, e -> {
-			setFocus();
-			lastClick = new Point(e.x, e.y);
-			// Ctrl+click = inverse search
-			if (e.button == 1 && (e.stateMask & SWT.MOD1) != 0 && inverseSearchHandler != null && state != null
-					&& pageTop.length > 0) {
-				inverseSearchHandler.accept(toPdfPoint(e.x, e.y));
+		addListener(SWT.MouseDown, this::onMouseDown);
+		addListener(SWT.MouseMove, this::onMouseMove);
+		addListener(SWT.MouseUp, this::onMouseUp);
+		addListener(SWT.MouseExit, e -> {
+			stopAutoscroll();
+			if (!dragging) {
+				stopDrag();
 			}
 		});
+		addListener(SWT.MenuDetect, e -> {
+			if (suppressContextMenu && e.detail == SWT.MENU_MOUSE) {
+				suppressContextMenu = false;
+				e.doit = false;
+			}
+		});
+		addListener(SWT.FocusOut, e -> stopGestures());
 		addListener(SWT.MouseWheel, this::onMouseWheel);
 		addListener(SWT.KeyDown, this::onKeyDown);
 		addDisposeListener(e -> onDispose());
@@ -182,6 +199,7 @@ public class PdfViewer extends Canvas {
 
 	/** Loads (or reloads) a PDF. The file is read into memory so it is never locked while pdflatex rewrites it. */
 	public void load(File pdf) {
+		stopGestures();
 		Display display = getDisplay();
 		try {
 			renderPool.execute(() -> {
@@ -225,8 +243,10 @@ public class PdfViewer extends Canvas {
 
 	/** Shows the "no PDF" placeholder. */
 	public void clear() {
+		stopGestures();
 		DocState old = state;
 		state = null;
+		lastClick = null;
 		pendingReveal = null;
 		message = placeholder.get();
 		clearCache();
@@ -276,10 +296,7 @@ public class PdfViewer extends Canvas {
 			return null;
 		}
 		Point p = toControl(getDisplay().getCursorLocation());
-		if (!getClientArea().contains(p)) {
-			p = lastClick;
-		}
-		return p == null ? null : toPdfPoint(p.x, p.y);
+		return getClientArea().contains(p) ? toPdfPoint(p.x, p.y) : lastClick;
 	}
 
 	// ---------------------------------------------------------------- state changes
@@ -330,6 +347,7 @@ public class PdfViewer extends Canvas {
 	}
 
 	private void onDispose() {
+		stopGestures();
 		IPreferenceStore preferences = preferences();
 		if (preferences != null) {
 			preferences.removePropertyChangeListener(preferenceListener);
@@ -505,6 +523,23 @@ public class PdfViewer extends Canvas {
 			gc.setForeground(getDisplay().getSystemColor(SWT.COLOR_RED));
 			gc.drawRectangle(x - 2, y - 2, w + 4, hh + 4);
 		}
+		paintAutoscrollIndicator(gc);
+	}
+
+	private void paintAutoscrollIndicator(GC gc) {
+		Point anchor = autoscrollAnchor;
+		if (anchor == null) {
+			return;
+		}
+		int x = anchor.x;
+		int y = anchor.y;
+		gc.setAntialias(SWT.ON);
+		gc.setBackground(getDisplay().getSystemColor(SWT.COLOR_WIDGET_BACKGROUND));
+		gc.setForeground(getDisplay().getSystemColor(SWT.COLOR_WIDGET_FOREGROUND));
+		gc.fillOval(x - 12, y - 12, 24, 24);
+		gc.drawOval(x - 12, y - 12, 24, 24);
+		gc.drawPolyline(new int[] { x - 4, y - 3, x, y - 7, x + 4, y - 3 });
+		gc.drawPolyline(new int[] { x - 4, y + 3, x, y + 7, x + 4, y + 3 });
 	}
 
 	/**
@@ -645,7 +680,106 @@ public class PdfViewer extends Canvas {
 
 	// ---------------------------------------------------------------- input
 
+	private void onMouseDown(org.eclipse.swt.widgets.Event e) {
+		setFocus();
+		suppressContextMenu = false;
+		if (autoscrollAnchor != null) {
+			suppressContextMenu = e.button == 3;
+			stopAutoscroll();
+			e.doit = false;
+			return;
+		}
+		if (state == null || pageTop.length == 0) {
+			return;
+		}
+		if (e.button == 1) {
+			if ((e.stateMask & SWT.MOD1) != 0) {
+				lastClick = toPdfPoint(e.x, e.y);
+				if (inverseSearchHandler != null) {
+					inverseSearchHandler.accept(lastClick);
+				}
+			} else if ((e.stateMask & SWT.MODIFIER_MASK) == 0) {
+				dragStart = new Point(e.x, e.y);
+				dragScrollStart = new Point(getHorizontalBar().getSelection(), getVerticalBar().getSelection());
+			}
+		} else if (e.button == 2 && dragStart == null) {
+			autoscrollAnchor = new Point(e.x, e.y);
+			getDisplay().timerExec(AUTOSCROLL_INTERVAL, autoscrollTimer);
+			redraw();
+		}
+	}
+
+	private void onMouseMove(org.eclipse.swt.widgets.Event e) {
+		if (dragStart == null) {
+			return;
+		}
+		if ((e.stateMask & SWT.BUTTON1) == 0) {
+			stopDrag();
+			return;
+		}
+		int dx = e.x - dragStart.x;
+		int dy = e.y - dragStart.y;
+		if (!dragging && Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_THRESHOLD) {
+			return;
+		}
+		if (!dragging) {
+			dragging = true;
+			setCapture(true);
+			setCursor(getDisplay().getSystemCursor(SWT.CURSOR_SIZEALL));
+		}
+		getHorizontalBar().setSelection(dragScrollStart.x - dx);
+		getVerticalBar().setSelection(dragScrollStart.y - dy);
+		redraw();
+	}
+
+	private void onMouseUp(org.eclipse.swt.widgets.Event e) {
+		if (e.button == 1 && dragStart != null) {
+			if (!dragging && getClientArea().contains(e.x, e.y)) {
+				lastClick = toPdfPoint(e.x, e.y);
+			}
+			stopDrag();
+		}
+	}
+
+	private void stopDrag() {
+		dragStart = null;
+		dragScrollStart = null;
+		if (dragging) {
+			dragging = false;
+			setCapture(false);
+			setCursor(null);
+		}
+	}
+
+	private void autoscroll() {
+		if (isDisposed() || autoscrollAnchor == null) {
+			return;
+		}
+		Point pointer = toControl(getDisplay().getCursorLocation());
+		int distance = pointer.y - autoscrollAnchor.y;
+		int speed = Math.max(0, Math.abs(distance) - AUTOSCROLL_DEAD_ZONE);
+		if (speed > 0) {
+			int step = Math.min(AUTOSCROLL_MAX_STEP, 1 + speed / 6);
+			scrollBy(getVerticalBar(), Integer.signum(distance) * step);
+		}
+		getDisplay().timerExec(AUTOSCROLL_INTERVAL, autoscrollTimer);
+	}
+
+	private void stopAutoscroll() {
+		if (autoscrollAnchor != null) {
+			autoscrollAnchor = null;
+			getDisplay().timerExec(-1, autoscrollTimer);
+			redraw();
+		}
+	}
+
+	private void stopGestures() {
+		stopDrag();
+		stopAutoscroll();
+	}
+
 	private void onMouseWheel(org.eclipse.swt.widgets.Event e) {
+		stopGestures();
 		e.doit = false;
 		if ((e.stateMask & SWT.MOD1) != 0) {
 			zoomBy(e.count > 0 ? 1.1 : 1 / 1.1);
@@ -657,6 +791,11 @@ public class PdfViewer extends Canvas {
 	}
 
 	private void onKeyDown(org.eclipse.swt.widgets.Event e) {
+		if (e.keyCode == SWT.ESC && (dragStart != null || autoscrollAnchor != null)) {
+			stopGestures();
+			e.doit = false;
+			return;
+		}
 		ScrollBar v = getVerticalBar();
 		switch (e.keyCode) {
 		case SWT.ARROW_DOWN -> scrollBy(v, 40);
@@ -678,8 +817,11 @@ public class PdfViewer extends Canvas {
 	}
 
 	private void scrollBy(ScrollBar bar, int delta) {
-		bar.setSelection(bar.getSelection() + delta);
-		redraw();
+		int previous = bar.getSelection();
+		bar.setSelection(previous + delta);
+		if (bar.getSelection() != previous) {
+			redraw();
+		}
 	}
 
 	private void createContextMenu() {

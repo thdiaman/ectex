@@ -131,6 +131,26 @@
             categoryId="com.ectex.plugin.category">
       </command>
       <command
+            id="com.ectex.plugin.commands.sansSerif"
+            name="Sans Serif \textsf{}"
+            categoryId="com.ectex.plugin.category">
+      </command>
+      <command
+            id="com.ectex.plugin.commands.typewriter"
+            name="Typewriter \texttt{}"
+            categoryId="com.ectex.plugin.category">
+      </command>
+      <command
+            id="com.ectex.plugin.commands.comment"
+            name="Comment"
+            categoryId="com.ectex.plugin.category">
+      </command>
+      <command
+            id="com.ectex.plugin.commands.uncomment"
+            name="Uncomment"
+            categoryId="com.ectex.plugin.category">
+      </command>
+      <command
             id="com.ectex.plugin.commands.emph"
             name="Emphasis \emph{}"
             categoryId="com.ectex.plugin.category">
@@ -222,7 +242,7 @@
             commandId="com.ectex.plugin.commands.bold"
             class="com.ectex.plugin.handlers.WrapHandler">
          <activeWhen>
-            <with variable="activeEditorId">
+            <with variable="activePartId">
                <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
             </with>
          </activeWhen>
@@ -231,7 +251,7 @@
             commandId="com.ectex.plugin.commands.italic"
             class="com.ectex.plugin.handlers.WrapHandler">
          <activeWhen>
-            <with variable="activeEditorId">
+            <with variable="activePartId">
                <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
             </with>
          </activeWhen>
@@ -240,7 +260,43 @@
             commandId="com.ectex.plugin.commands.underline"
             class="com.ectex.plugin.handlers.WrapHandler">
          <activeWhen>
-            <with variable="activeEditorId">
+            <with variable="activePartId">
+               <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
+            </with>
+         </activeWhen>
+      </handler>
+      <handler
+            commandId="com.ectex.plugin.commands.sansSerif"
+            class="com.ectex.plugin.handlers.WrapHandler">
+         <activeWhen>
+            <with variable="activePartId">
+               <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
+            </with>
+         </activeWhen>
+      </handler>
+      <handler
+            commandId="com.ectex.plugin.commands.typewriter"
+            class="com.ectex.plugin.handlers.WrapHandler">
+         <activeWhen>
+            <with variable="activePartId">
+               <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
+            </with>
+         </activeWhen>
+      </handler>
+      <handler
+            commandId="com.ectex.plugin.commands.comment"
+            class="com.ectex.plugin.handlers.CommentHandler">
+         <activeWhen>
+            <with variable="activePartId">
+               <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
+            </with>
+         </activeWhen>
+      </handler>
+      <handler
+            commandId="com.ectex.plugin.commands.uncomment"
+            class="com.ectex.plugin.handlers.CommentHandler">
+         <activeWhen>
+            <with variable="activePartId">
                <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
             </with>
          </activeWhen>
@@ -249,7 +305,7 @@
             commandId="com.ectex.plugin.commands.emph"
             class="com.ectex.plugin.handlers.WrapHandler">
          <activeWhen>
-            <with variable="activeEditorId">
+            <with variable="activePartId">
                <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
             </with>
          </activeWhen>
@@ -258,7 +314,7 @@
             commandId="com.ectex.plugin.commands.math"
             class="com.ectex.plugin.handlers.WrapHandler">
          <activeWhen>
-            <with variable="activeEditorId">
+            <with variable="activePartId">
                <equals value="com.ectex.plugin.editors.EcTeXEditor"/>
             </with>
          </activeWhen>
@@ -305,10 +361,28 @@
             sequence="M1+I">
       </key>
       <key
-            commandId="com.ectex.plugin.commands.underline"
+            commandId="com.ectex.plugin.commands.uncomment"
             contextId="com.ectex.plugin.contexts.editor"
             schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
             sequence="M1+U">
+      </key>
+      <key
+            commandId="com.ectex.plugin.commands.comment"
+            contextId="com.ectex.plugin.contexts.editor"
+            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
+            sequence="M1+T">
+      </key>
+      <key
+            commandId="com.ectex.plugin.commands.sansSerif"
+            contextId="com.ectex.plugin.contexts.editor"
+            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
+            sequence="M1+M2+A">
+      </key>
+      <key
+            commandId="com.ectex.plugin.commands.typewriter"
+            contextId="com.ectex.plugin.contexts.editor"
+            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
+            sequence="M1+M2+T">
       </key>
       <key
             commandId="com.ectex.plugin.commands.emph"
@@ -388,6 +462,16 @@
                   style="push">
             </command>
             <command
+                  commandId="com.ectex.plugin.commands.sansSerif"
+                  label="Sans Serif"
+                  style="push">
+            </command>
+            <command
+                  commandId="com.ectex.plugin.commands.typewriter"
+                  label="Typewriter"
+                  style="push">
+            </command>
+            <command
                   commandId="com.ectex.plugin.commands.underline"
                   label="Underline"
                   style="push">
@@ -400,6 +484,16 @@
             <command
                   commandId="com.ectex.plugin.commands.math"
                   label="Inline Math"
+                  style="push">
+            </command>
+            <command
+                  commandId="com.ectex.plugin.commands.comment"
+                  label="Comment"
+                  style="push">
+            </command>
+            <command
+                  commandId="com.ectex.plugin.commands.uncomment"
+                  label="Uncomment"
                   style="push">
             </command>
          </menu>

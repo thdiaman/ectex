@@ -25,7 +25,10 @@
 
   <h2>Editor and PDF Preview</h2>
   <p><code>.tex</code> files open in the <strong>EcTeX LaTeX Editor</strong>. The <strong>PDF Preview</strong> view follows the active <code>.tex</code> editor and shows the PDF with the same base name from the same folder. If it is missing, open it with <em>Window &gt; Show View &gt; Other&hellip; &gt; EcTeX &gt; PDF Preview</em>; if it opens somewhere unexpected, use <em>Window &gt; Perspective &gt; Reset Perspective</em>. You can drag the view anywhere.</p>
-  <p>In the PDF Preview: mouse wheel scrolls, <kbd>Ctrl</kbd>+wheel (or <kbd>+</kbd> / <kbd>-</kbd>) zooms, and the right-click menu has <em>Fit Width</em>, <em>Zoom In</em> and <em>Zoom Out</em>.</p>
+  <p>In the PDF Preview, drag with the left mouse button to pan. Middle-click to start vertical autoscroll and move the pointer above or below the indicator. Click again, press <kbd>Esc</kbd> or leave the preview to stop. The wheel scrolls, <kbd>Ctrl</kbd>+wheel (or <kbd>+</kbd> / <kbd>-</kbd>) zooms, and the right-click menu has <em>Fit Width</em>, <em>Zoom In</em> and <em>Zoom Out</em>.</p>
+
+  <h2>Source folding</h2>
+  <p>Use the Eclipse editor gutter to fold sections, appendices and matching <code>\begin{…}</code> / <code>\end{…}</code> blocks. <code>\bibliography{…}</code> ends the preceding section or appendix fold and can fold source lines below it. Files open expanded. Turn off <strong>Enable code folding</strong> in <em>Preferences &gt; EcTeX</em> to hide the folding controls.</p>
 
   <h2>Build</h2>
   <div class="table-scroll"><table>
@@ -81,11 +84,13 @@
     <tr><th>Default key</th><th>Inserts</th></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td><code>\textbf{}</code></td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>I</kbd></td><td><code>\textit{}</code></td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd></td><td><code>\underline{}</code></td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td><code>\textsf{}</code></td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td><code>\texttt{}</code></td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td><code>\emph{}</code></td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></td><td><code>$ $</code> (inline math)</td></tr>
   </table></div>
-  <p>With text selected, the command wraps the selection and puts the caret after it; without a selection it inserts the empty pair and puts the caret inside. On macOS, <kbd>Ctrl</kbd> in these defaults is <kbd>Cmd</kbd>.</p>
+  <p>Formatting commands wrap the selected text and put the caret after it. With only a caret, they insert the empty pair and put the caret inside. Underline is available in the EcTeX menu.</p>
+  <p><kbd>Ctrl</kbd>+<kbd>T</kbd> comments the current line or selected lines, and <kbd>Ctrl</kbd>+<kbd>U</kbd> uncomments them. Each command adds or removes one <code>%</code> after the indentation on each line. On macOS, <kbd>Ctrl</kbd> in these defaults is <kbd>Cmd</kbd>.</p>
 
   <h2>Configuration</h2>
   <ul>

@@ -2,6 +2,7 @@ package com.ectex.plugin.editors;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.core.filesystem.EFS;
@@ -17,7 +18,13 @@ import org.eclipse.jface.action.IStatusLineManager;
 import org.eclipse.jface.text.BadLocationException;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.IRegion;
+import org.eclipse.jface.text.IRewriteTarget;
 import org.eclipse.jface.text.ITextSelection;
+import org.eclipse.jface.text.Region;
+import org.eclipse.jface.text.source.ISourceViewer;
+import org.eclipse.jface.text.source.IVerticalRuler;
+import org.eclipse.jface.text.source.projection.ProjectionSupport;
+import org.eclipse.jface.text.source.projection.ProjectionViewer;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorInput;
@@ -51,6 +58,8 @@ public class EcTeXEditor extends TextEditor {
 	public static final String CONTEXT_ID = "com.ectex.plugin.contexts.editor";
 
 	private Job buildJob;
+	private ProjectionSupport projectionSupport;
+	private LatexFolding folding;
 
 	@Override
 	protected void initializeEditor() {
@@ -64,8 +73,22 @@ public class EcTeXEditor extends TextEditor {
 	}
 
 	@Override
+	protected ISourceViewer createSourceViewer(Composite parent, IVerticalRuler ruler, int styles) {
+		fAnnotationAccess = getAnnotationAccess();
+		fOverviewRuler = createOverviewRuler(getSharedColors());
+		ProjectionViewer viewer = new ProjectionViewer(parent, ruler, getOverviewRuler(), isOverviewRulerVisible(),
+				styles);
+		getSourceViewerDecorationSupport(viewer);
+		return viewer;
+	}
+
+	@Override
 	public void createPartControl(Composite parent) {
 		super.createPartControl(parent);
+		ProjectionViewer viewer = (ProjectionViewer) getSourceViewer();
+		projectionSupport = new ProjectionSupport(viewer, getAnnotationAccess(), getSharedColors());
+		projectionSupport.install();
+		folding = new LatexFolding(viewer, Activator.getDefault().getPreferenceStore());
 		// Open the PDF view next to the editor (without taking the focus).
 		IWorkbenchPage page = getSite().getPage();
 		parent.getDisplay().asyncExec(() -> {
@@ -89,6 +112,10 @@ public class EcTeXEditor extends TextEditor {
 
 	@Override
 	public void dispose() {
+		if (folding != null) {
+			folding.dispose();
+			projectionSupport.dispose();
+		}
 		PdfView view = findPdfView();
 		if (view != null) {
 			view.editorDisposed(this);
@@ -430,6 +457,67 @@ public class EcTeXEditor extends TextEditor {
 			}
 		} catch (BadLocationException e) {
 			Activator.log("Cannot insert " + prefix + suffix, e);
+		}
+	}
+
+	/** Adds or removes one comment marker per touched line, in one undo step. */
+	public void commentLines(boolean comment) {
+		if (!isEditable() || !validateEditorInputState()
+				|| !(getSelectionProvider().getSelection() instanceof ITextSelection selection)) {
+			return;
+		}
+		IDocument document = getDocumentProvider().getDocument(getEditorInput());
+		if (document == null) {
+			return;
+		}
+		int start = selection.getOffset();
+		int end = start + selection.getLength();
+		try {
+			int firstLine = document.getLineOfOffset(start);
+			// A nonempty selection ending at column one excludes the last line.
+			int lastLine = document.getLineOfOffset(end > start ? end - 1 : end);
+			List<Integer> edits = new ArrayList<>();
+			for (int line = firstLine; line <= lastLine; line++) {
+				IRegion info = document.getLineInformation(line);
+				int marker = info.getOffset();
+				int lineEnd = marker + info.getLength();
+				while (marker < lineEnd && (document.getChar(marker) == ' ' || document.getChar(marker) == '\t')) {
+					marker++;
+				}
+				if (comment || (marker < lineEnd && document.getChar(marker) == '%')) {
+					edits.add(marker);
+				}
+			}
+			if (edits.isEmpty()) {
+				return;
+			}
+
+			ProjectionViewer viewer = (ProjectionViewer) getSourceViewer();
+			viewer.exposeModelRange(new Region(start, end - start));
+			int selectionStart = start;
+			int selectionEnd = end;
+			int shift = comment ? 1 : -1;
+			for (int marker : edits) {
+				if (marker < start || (marker == start && comment)) {
+					selectionStart += shift;
+				}
+				if (marker < end) {
+					selectionEnd += shift;
+				}
+			}
+
+			IRewriteTarget rewrite = viewer.getRewriteTarget();
+			rewrite.beginCompoundChange();
+			try {
+				for (int i = edits.size() - 1; i >= 0; i--) {
+					document.replace(edits.get(i), comment ? 0 : 1, comment ? "%" : "");
+				}
+				selectAndReveal(selectionStart, Math.max(0, selectionEnd - selectionStart));
+			} finally {
+				rewrite.endCompoundChange();
+			}
+		} catch (BadLocationException e) {
+			Activator.log("Cannot " + (comment ? "comment" : "uncomment") + " the selected lines", e);
 		}
 	}
 
