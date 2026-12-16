@@ -2,7 +2,7 @@
 <feature
       id="com.ectex.feature"
       label="EcTeX - Split LaTeX Workspace"
-      version="1.1.0.qualifier"
+      version="1.2.0.qualifier"
       provider-name="EcTeX">
 
    <description>
@@ -29,7 +29,7 @@
          id="com.ectex.plugin"
          download-size="0"
          install-size="0"
-         version="1.1.0.qualifier"
+         version="1.2.0.qualifier"
          unpack="false"/>
 
 </feature>
